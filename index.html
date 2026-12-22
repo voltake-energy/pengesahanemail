@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Semakan & Pengesahan Emel</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.2s ease-out forwards',
+                        'scale-in': 'scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'slide-up': 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        scaleIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.95) translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(16px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- ================= HEADER / NAVBAR ================= -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200 shrink-0">
+                    <!-- Ikon Emel -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="app-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">
+                        Semakan &amp; Pengesahan Emel
+                    </h1>
+                    <p class="text-xs text-slate-500 truncate">
+                        Cari nama anda untuk menyemak atau mengemaskini emel
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Badge Status Sambungan -->
+                <span id="connection-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                    <span id="connection-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="connection-text">Memuatkan...</span>
+                </span>
+
+                <!-- Butang Muat Semula -->
+                <button id="btn-refresh" type="button" title="Muat semula data terkini" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:text-indigo-600 active:scale-95 transition-all shadow-sm">
+                    <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Muat Semula</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+
+        <!-- Notis Peringatan jika URL Apps Script belum ditampal -->
+        <div id="setup-notice" class="hidden rounded-2xl bg-amber-50 border border-amber-200/90 p-4 flex items-start gap-3 text-amber-900">
+            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+            <div class="text-xs sm:text-sm space-y-1">
+                <p class="font-semibold">Mod Bacaan CSV / Pratonton Aktif</p>
+                <p class="text-amber-800/90 leading-relaxed">
+                    Data sedang dibaca dari pautan CSV. Untuk membolehkan perubahan disimpan terus ke Google Sheet, sila masukkan URL Web App Google Apps Script anda ke dalam pemboleh ubah <code class="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-xs">APPS_SCRIPT_URL</code> di dalam fail <code class="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-xs">index.html</code>.
+                </p>
+            </div>
+        </div>
+
+        <!-- Ringkasan Statistik -->
+        <section class="grid grid-cols-3 gap-3 sm:gap-4" aria-label="Ringkasan Data">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-sm">
+                <p class="text-[11px] sm:text-xs font-medium text-slate-500">Jumlah Rekod</p>
+                <p id="stat-total" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">-</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-sm">
+                <p class="text-[11px] sm:text-xs font-medium text-emerald-600">Sudah Disahkan</p>
+                <p id="stat-verified" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-1">-</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-sm">
+                <p class="text-[11px] sm:text-xs font-medium text-amber-600">Belum Disahkan</p>
+                <p id="stat-pending" class="text-xl sm:text-2xl font-bold text-amber-700 mt-1">-</p>
+            </div>
+        </section>
+
+        <!-- Kotak Carian & Penapis -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-4">
+            <!-- Input Carian -->
+            <div class="relative">
+                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+                <input
+                    id="search-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Taip nama anda di sini untuk carian pantas..."
+                    class="w-full pl-11 pr-11 py-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+                >
+                <button
+                    id="btn-clear-search"
+                    type="button"
+                    aria-label="Kosongkan carian"
+                    class="hidden absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition-colors"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Penapis Status & Jumlah Hasil -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/70">
+                    <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+                        Semua
+                    </button>
+                    <button type="button" data-filter="pending" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        Belum Sah
+                    </button>
+                    <button type="button" data-filter="verified" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        Sudah Sah
+                    </button>
+                </div>
+
+                <p id="result-count" class="text-xs text-slate-500 font-medium">
+                    Memuatkan senarai...
+                </p>
+            </div>
+        </section>
+
+        <!-- Senarai Nama -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <!-- Keadaan Loading -->
+            <div id="state-loading" class="p-10 text-center space-y-3">
+                <div class="w-10 h-10 mx-auto rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
+                <p class="text-sm font-medium text-slate-600">Sedang memuatkan pangkalan data...</p>
+                <p class="text-xs text-slate-400">Sila tunggu sebentar</p>
+            </div>
+
+            <!-- Keadaan Ralat -->
+            <div id="state-error" class="hidden p-8 sm:p-10 text-center space-y-4">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="space-y-1 max-w-md mx-auto">
+                    <h3 class="text-base font-bold text-slate-900">Gagal Memuatkan Data</h3>
+                    <p id="error-message" class="text-xs sm:text-sm text-slate-500">
+                        Tidak dapat berhubung dengan Google Sheet. Sila semak sambungan internet anda.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                    <button id="btn-retry" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:bg-indigo-700 active:scale-95 transition-all shadow-sm">
+                        Cuba Lagi
+                    </button>
+                    <button id="btn-load-demo" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-200 active:scale-95 transition-all">
+                        Cuba Data Contoh (Demo)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Keadaan Kosong (Tiada Carian Ditemui) -->
+            <div id="state-empty" class="hidden p-10 text-center space-y-2">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <p class="text-sm font-semibold text-slate-700">Tiada rekod dijumpai</p>
+                <p class="text-xs text-slate-500">Cuba semak ejaan nama anda atau tukar penapis status.</p>
+            </div>
+
+            <!-- Bekas Senarai Rekod -->
+            <div id="list-container" class="hidden divide-y divide-slate-100">
+                <!-- Item dijana melalui JavaScript -->
+            </div>
+
+            <!-- Butang Papar Lagi (Untuk prestasi jika senarai panjang) -->
+            <div id="load-more-wrapper" class="hidden p-4 bg-slate-50/70 border-t border-slate-100 text-center">
+                <button id="btn-load-more" type="button" class="px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all shadow-sm">
+                    Papar Lebih Banyak Rekod
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        <p>Sistem Semakan &amp; Pengesahan Emel &bull; Integrasi Google Sheets &amp; Apps Script</p>
+    </footer>
+
+    <!-- =========================================================================
+         MODAL 1: PAPARAN MAKLUMAT & EMEL PENGGUNA (Bila klik nama dari senarai)
+    ========================================================================== -->
+    <div id="modal-detail" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="detail-name">
+        <div class="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden animate-slide-up sm:animate-scale-in">
+            <!-- Header Modal -->
+            <div class="px-6 pt-6 pb-4 flex items-start justify-between gap-4 border-b border-slate-100">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div id="detail-avatar" class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 font-bold text-base flex items-center justify-center shrink-0">
+                        AB
+                    </div>
+                    <div class="min-w-0">
+                        <span id="detail-status-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-1">
+                            Belum Disahkan
+                        </span>
+                        <h2 id="detail-name" class="text-lg font-bold text-slate-900 leading-snug break-words">
+                            Nama Pengguna
+                        </h2>
+                    </div>
+                </div>
+                <button type="button" data-close-modal="modal-detail" aria-label="Tutup" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Kandungan Modal -->
+            <div class="px-6 py-5 space-y-5">
+                <!-- Maklumat Tambahan (jika ada kolum lain dalam sheet) -->
+                <div id="detail-extra-wrapper" class="hidden flex flex-wrap gap-2">
+                    <!-- Dijana dinamik -->
+                </div>
+
+                <!-- Kotak Paparan Emel Semasa -->
+                <div class="rounded-2xl bg-slate-50 border border-slate-200/90 p-4 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Emel Didaftarkan</span>
+                        <span id="detail-updated-at" class="text-[11px] text-slate-400"></span>
+                    </div>
+                    <p id="detail-email" class="text-base sm:text-lg font-bold text-indigo-700 break-all">
+                        nama@contoh.com
+                    </p>
+                </div>
+
+                <!-- Soalan Panduan -->
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Sila semak alamat emel di atas. Jika tepat, tekan butang <strong class="text-slate-800">Emel Betul</strong> untuk mengesahkan. Jika salah atau ingin menukar emel lain, tekan <strong class="text-slate-800">Tukar Emel Lain</strong>.
+                </p>
+
+                <!-- Butang Tindakan -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button id="btn-open-confirm" type="button" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm shadow-emerald-200 active:scale-[0.98] transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        <span>Ya, Emel Betul</span>
+                    </button>
+
+                    <button id="btn-open-edit" type="button" class="w-full py-3.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                        <span>Tukar / Guna Emel Lain</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 2: POPUP PENGESAHAN EMEL BETUL
+    ========================================================================== -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden animate-scale-in">
+            <div class="p-6 text-center space-y-4">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h3 id="confirm-title" class="text-lg font-bold text-slate-900">
+                        Sahkan Emel Anda?
+                    </h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Adakah betul ini emel anda dan anda ingin mengesahkan penggunaan emel berikut?
+                    </p>
+                </div>
+
+                <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3">
+                    <p id="confirm-name-preview" class="text-xs font-medium text-emerald-800 mb-0.5"></p>
+                    <p id="confirm-email-preview" class="text-sm sm:text-base font-bold text-emerald-900 break-all"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2">
+                    <button type="button" data-close-modal="modal-confirm" class="btn-cancel-action py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+                        Batal
+                    </button>
+                    <button id="btn-submit-confirm" type="button" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm shadow-emerald-200 active:scale-[0.98] transition-all">
+                        <span class="btn-label">Ya, Sahkan</span>
+                        <span class="btn-spinner hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 3: POPUP MASUKKAN EMEL BARU (OVERWRITE)
+    ========================================================================== -->
+    <div id="modal-edit" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden animate-scale-in">
+            <form id="form-edit-email" novalidate>
+                <div class="px-6 pt-6 pb-4 flex items-center justify-between border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                        </div>
+                        <h3 id="edit-title" class="text-base sm:text-lg font-bold text-slate-900">
+                            Kemaskini Emel Baru
+                        </h3>
+                    </div>
+                    <button type="button" data-close-modal="modal-edit" class="btn-cancel-action p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-4">
+                    <!-- Paparan Rekod Semasa -->
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs space-y-0.5">
+                        <p class="text-slate-500">Nama: <strong id="edit-name-preview" class="text-slate-800"></strong></p>
+                        <p class="text-slate-500">Emel Lama: <span id="edit-old-email-preview" class="font-medium text-slate-700 break-all"></span></p>
+                    </div>
+
+                    <!-- Ruang Input Emel Baru -->
+                    <div class="space-y-1.5">
+                        <label for="input-new-email" class="block text-sm font-semibold text-slate-800">
+                            Masukkan Emel Baru Anda <span class="text-rose-500">*</span>
+                        </label>
+                        <input
+                            id="input-new-email"
+                            type="email"
+                            required
+                            placeholder="contoh: nama.anda@gmail.com"
+                            class="w-full px-4 py-3 rounded-xl bg-white border border-slate-300 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all"
+                        >
+                        <p id="edit-error-text" class="hidden text-xs font-medium text-rose-600"></p>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">
+                            Emel baru ini akan <strong>menggantikan terus (overwrite)</strong> emel sedia ada dalam pangkalan data dan ditanda sebagai sah.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button type="button" data-close-modal="modal-edit" class="btn-cancel-action py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+                            Batal
+                        </button>
+                        <button id="btn-submit-edit" type="submit" class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm shadow-indigo-200 active:scale-[0.98] transition-all">
+                            <span class="btn-label">Simpan &amp; Sahkan</span>
+                            <span class="btn-spinner hidden w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         NOTIFIKASI TOAST (Pengganti alert)
+    ========================================================================== -->
+    <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- =========================================================================
+         JAVASCRIPT APLIKASI
+    ========================================================================== -->
+    <script>
+        // =====================================================================
+        // KONFIGURASI UTAMA
+        // Sila tampal URL Web App Google Apps Script anda pada APPS_SCRIPT_URL
+        // =====================================================================
+        const CONFIG = {
+            // 1. Pautan CSV Published Google Sheet anda (Digunakan sebagai fallback/pratonton pantas)
+            CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTdo52tWxuoeI5z8aAXs5tyjooI0s_3wPNqjUvMIUxEFBQ2uKIAvLpu4uLxkI-mJJpdVHnFME6ISn51/pub?output=csv',
+
+            // 2. HARDCODE URL WEB APP APPS SCRIPT ANDA DI SINI SELEPAS DEPLOY
+            // Contoh: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxxxxxxxxxx/exec'
+            APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwzKDKcpmqu8Rg6uN5w9Fqpu1gH6F1RJa_X1wSJSXP-z0KNli4SGQ4PEXeg8so_YTUS/exec',
+
+            // 3. Had paparan awal senarai supaya lancar di telefon pintar
+            PAGE_SIZE: 50
+        };
+
+        // =====================================================================
+        // STATE APLIKASI
+        // =====================================================================
+        const state = {
+            records: [],          // Semua data dari Google Sheet
+            filtered: [],         // Data selepas tapisan carian & status
+            selectedRecord: null, // Rekod yang sedang dipilih pengguna
+            searchQuery: '',      // Teks carian
+            filterStatus: 'all',  // 'all' | 'pending' | 'verified'
+            visibleCount: CONFIG.PAGE_SIZE,
+            isSubmitting: false,
+            dataSource: 'none'    // 'apps-script' | 'csv' | 'demo'
+        };
+
+        // =====================================================================
+        // RUJUKAN ELEMEN DOM
+        // =====================================================================
+        const el = {
+            connectionBadge: document.getElementById('connection-badge'),
+            connectionDot: document.getElementById('connection-dot'),
+            connectionText: document.getElementById('connection-text'),
+            setupNotice: document.getElementById('setup-notice'),
+            btnRefresh: document.getElementById('btn-refresh'),
+            refreshIcon: document.getElementById('refresh-icon'),
+
+            statTotal: document.getElementById('stat-total'),
+            statVerified: document.getElementById('stat-verified'),
+            statPending: document.getElementById('stat-pending'),
+
+            searchInput: document.getElementById('search-input'),
+            btnClearSearch: document.getElementById('btn-clear-search'),
+            filterButtons: document.querySelectorAll('.filter-btn'),
+            resultCount: document.getElementById('result-count'),
+
+            stateLoading: document.getElementById('state-loading'),
+            stateError: document.getElementById('state-error'),
+            errorMessage: document.getElementById('error-message'),
+            btnRetry: document.getElementById('btn-retry'),
+            btnLoadDemo: document.getElementById('btn-load-demo'),
+            stateEmpty: document.getElementById('state-empty'),
+            listContainer: document.getElementById('list-container'),
+            loadMoreWrapper: document.getElementById('load-more-wrapper'),
+            btnLoadMore: document.getElementById('btn-load-more'),
+
+            // Modal 1: Detail
+            modalDetail: document.getElementById('modal-detail'),
+            detailAvatar: document.getElementById('detail-avatar'),
+            detailStatusBadge: document.getElementById('detail-status-badge'),
+            detailName: document.getElementById('detail-name'),
+            detailExtraWrapper: document.getElementById('detail-extra-wrapper'),
+            detailEmail: document.getElementById('detail-email'),
+            detailUpdatedAt: document.getElementById('detail-updated-at'),
+            btnOpenConfirm: document.getElementById('btn-open-confirm'),
+            btnOpenEdit: document.getElementById('btn-open-edit'),
+
+            // Modal 2: Confirm
+            modalConfirm: document.getElementById('modal-confirm'),
+            confirmNamePreview: document.getElementById('confirm-name-preview'),
+            confirmEmailPreview: document.getElementById('confirm-email-preview'),
+            btnSubmitConfirm: document.getElementById('btn-submit-confirm'),
+
+            // Modal 3: Edit
+            modalEdit: document.getElementById('modal-edit'),
+            formEditEmail: document.getElementById('form-edit-email'),
+            editNamePreview: document.getElementById('edit-name-preview'),
+            editOldEmailPreview: document.getElementById('edit-old-email-preview'),
+            inputNewEmail: document.getElementById('input-new-email'),
+            editErrorText: document.getElementById('edit-error-text'),
+            btnSubmitEdit: document.getElementById('btn-submit-edit'),
+
+            toastContainer: document.getElementById('toast-container')
+        };
+
+        // =====================================================================
+        // FUNGSI PEMBANTU (UTILITY)
+        // =====================================================================
+
+        /**
+         * Semak sama ada URL Apps Script telah dikonfigurasi oleh pemilik sistem.
+         */
+        function isAppsScriptConfigured() {
+            return (
+                typeof CONFIG.APPS_SCRIPT_URL === 'string' &&
+                CONFIG.APPS_SCRIPT_URL.trim().startsWith('https://script.google.com/macros/s/')
+            );
+        }
+
+        /**
+         * Semak sama ada rekod sudah disahkan.
+         */
+        function isRecordVerified(record) {
+            const status = (record.status || '').toString().trim().toLowerCase();
+            return (
+                status.includes('sah') ||
+                status.includes('verified') ||
+                status.includes('kemaskini') ||
+                status.includes('betul') ||
+                status === 'ok' ||
+                status === 'ya'
+            );
+        }
+
+        /**
+         * Validasi format alamat emel.
+         */
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+        }
+
+        /**
+         * Dapatkan huruf awalan (initials) daripada nama.
+         */
+        function getInitials(name) {
+            const cleaned = (name || '?').trim().replace(/[^a-zA-Z0-9\s]/g, '');
+            const parts = cleaned.split(/\s+/).filter(Boolean);
+            if (parts.length === 0) return '?';
+            if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+
+        /**
+         * Elak XSS apabila memaparkan teks dalam HTML.
+         */
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        /**
+         * Format masa Malaysia semasa (untuk paparan tempatan segera).
+         */
+        function getMalaysiaTimestamp() {
+            try {
+                return new Intl.DateTimeFormat('ms-MY', {
+                    timeZone: 'Asia/Kuala_Lumpur',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                }).format(new Date());
+            } catch (e) {
+                return new Date().toLocaleString();
+            }
+        }
+
+        /**
+         * Paparkan notifikasi toast yang kemas di penjuru skrin.
+         */
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white shadow-emerald-200',
+                error: 'bg-rose-600 text-white shadow-rose-200',
+                info: 'bg-slate-800 text-white shadow-slate-300',
+                warning: 'bg-amber-600 text-white shadow-amber-200'
+            };
+
+            const icons = {
+                success: '<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>',
+                error: '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>',
+                info: '<path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>',
+                warning: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>'
+            };
+
+            toast.className = `pointer-events-auto flex items-start gap-3 px-4 py-3.5 rounded-2xl shadow-lg text-sm font-medium animate-slide-up transition-all ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    ${icons[type] || icons.info}
+                </svg>
+                <span class="leading-snug">${escapeHtml(message)}</span>
+            `;
+
+            el.toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 250);
+            }, 4000);
+        }
+
+        // =====================================================================
+        // PARSER CSV (RFC-4180) & PENGESAN KOLUM AUTOMATIK
+        // =====================================================================
+
+        /**
+         * Parse teks CSV dengan tepat (menyokong koma dalam tanda petik dan baris baru).
+         */
+        function parseCSV(text) {
+            const rows = [];
+            let currentRow = [];
+            let currentVal = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                const nextChar = text[i + 1];
+
+                if (inQuotes) {
+                    if (char === '"' && nextChar === '"') {
+                        currentVal += '"';
+                        i++;
+                    } else if (char === '"') {
+                        inQuotes = false;
+                    } else {
+                        currentVal += char;
+                    }
+                } else {
+                    if (char === '"') {
+                        inQuotes = true;
+                    } else if (char === ',') {
+                        currentRow.push(currentVal.trim());
+                        currentVal = '';
+                    } else if (char === '\r' && nextChar === '\n') {
+                        currentRow.push(currentVal.trim());
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentVal = '';
+                        i++;
+                    } else if (char === '\n' || char === '\r') {
+                        currentRow.push(currentVal.trim());
+                        rows.push(currentRow);
+                        currentRow = [];
+                        currentVal = '';
+                    } else {
+                        currentVal += char;
+                    }
+                }
+            }
+
+            if (currentVal.length > 0 || currentRow.length > 0) {
+                currentRow.push(currentVal.trim());
+                rows.push(currentRow);
+            }
+
+            return rows.filter(r => r.some(cell => cell !== ''));
+        }
+
+        /**
+         * Tukar array baris CSV kepada senarai objek rekod yang tersusun.
+         * Mengesan kolum Nama, Emel, Status dan Tarikh secara automatik.
+         */
+        function mapCSVRowsToRecords(rows) {
+            if (!rows || rows.length < 2) return [];
+
+            const headers = rows[0].map(h => h.trim());
+            const lowerHeaders = headers.map(h => h.toLowerCase());
+
+            // 1. Kesan indeks kolum EMEL
+            let emailIdx = lowerHeaders.findIndex(h =>
+                /emel|email|e-mel|e-mail|mail|gmail/.test(h)
+            );
+            if (emailIdx === -1) {
+                // Cuba kesan berdasarkan kehadiran simbol '@' dalam 15 baris pertama
+                for (let c = 0; c < headers.length; c++) {
+                    const sampleCount = rows.slice(1, 16).filter(r => (r[c] || '').includes('@')).length;
+                    if (sampleCount >= 1) {
+                        emailIdx = c;
+                        break;
+                    }
+                }
+            }
+
+            // 2. Kesan indeks kolum NAMA
+            let nameIdx = lowerHeaders.findIndex(h =>
+                /nama|name|peserta|pelajar|staf|staff|guru|ahli|penuh/.test(h)
+            );
+            if (nameIdx === -1) {
+                // Jika kolum 0 ialah "Bil"/"No"/"ID", ambil kolum seterusnya yang bukan kolum emel
+                const skipFirst = /^(bil|no|no\.|id|#|timestamp|tarikh)$/.test(lowerHeaders[0] || '');
+                nameIdx = skipFirst ? 1 : 0;
+                if (nameIdx === emailIdx) {
+                    nameIdx = headers.findIndex((_, idx) => idx !== emailIdx);
+                }
+            }
+
+            // 3. Kesan indeks kolum STATUS & TARIKH KEMASKINI (jika sudah wujud)
+            const statusIdx = lowerHeaders.findIndex(h =>
+                /status|pengesahan|sah|verified/.test(h)
+            );
+            const updatedIdx = lowerHeaders.findIndex(h =>
+                /tarikh kemaskini|tarikh sah|updated|timestamp pengesahan/.test(h)
+            );
+
+            const records = [];
+
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                const name = (row[nameIdx] || '').trim();
+                const email = emailIdx !== -1 ? (row[emailIdx] || '').trim() : '';
+
+                // Abaikan baris yang langsung tiada nama
+                if (!name) continue;
+
+                const status = statusIdx !== -1 ? (row[statusIdx] || '').trim() : '';
+                const updatedAt = updatedIdx !== -1 ? (row[updatedIdx] || '').trim() : '';
+
+                // Kumpul kolum tambahan untuk dipaparkan sebagai info sokongan
+                const extra = {};
+                headers.forEach((headerName, idx) => {
+                    if (
+                        idx !== nameIdx &&
+                        idx !== emailIdx &&
+                        idx !== statusIdx &&
+                        idx !== updatedIdx &&
+                        headerName &&
+                        !/^(bil|no|no\.|#)$/i.test(headerName) &&
+                        row[idx]
+                    ) {
+                        extra[headerName] = row[idx].trim();
+                    }
+                });
+
+                records.push({
+                    rowNumber: i + 1, // Baris sebenar dalam Google Sheet (Baris 1 = Header)
+                    name,
+                    email,
+                    status,
+                    updatedAt,
+                    extra
+                });
+            }
+
+            return records;
+        }
+
+        // =====================================================================
+        // MUAT DATA (APPS SCRIPT -> FALLBACK CSV)
+        // =====================================================================
+
+        function updateConnectionUI(source) {
+            state.dataSource = source;
+            el.connectionBadge.classList.remove('hidden');
+            el.connectionBadge.classList.add('inline-flex');
+
+            if (source === 'apps-script') {
+                el.connectionDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                el.connectionText.textContent = 'Apps Script Aktif';
+                el.setupNotice.classList.add('hidden');
+            } else if (source === 'csv') {
+                el.connectionDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                el.connectionText.textContent = 'Sumber CSV';
+                if (!isAppsScriptConfigured()) {
+                    el.setupNotice.classList.remove('hidden');
+                }
+            } else if (source === 'demo') {
+                el.connectionDot.className = 'w-2 h-2 rounded-full bg-indigo-500';
+                el.connectionText.textContent = 'Mod Demo';
+                el.setupNotice.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Muatkan data daripada Google Apps Script (masa nyata) atau Google Sheets CSV.
+         */
+        async function loadData(showRefreshToast = false) {
+            el.stateLoading.classList.remove('hidden');
+            el.stateError.classList.add('hidden');
+            el.stateEmpty.classList.add('hidden');
+            el.listContainer.classList.add('hidden');
+            el.loadMoreWrapper.classList.add('hidden');
+            el.refreshIcon.classList.add('animate-spin');
+
+            try {
+                let loaded = false;
+
+                // 1. Jika URL Apps Script sudah dimasukkan, baca terus secara masa nyata (tiada cache 5 minit)
+                if (isAppsScriptConfigured()) {
+                    try {
+                        const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=list&_t=${Date.now()}`, {
+                            method: 'GET',
+                            redirect: 'follow'
+                        });
+                        if (!res.ok) throw new Error('Gagal mendapatkan respon Apps Script');
+                        const json = await res.json();
+                        if (json && json.success && Array.isArray(json.records)) {
+                            state.records = json.records;
+                            updateConnectionUI('apps-script');
+                            loaded = true;
+                        }
+                    } catch (scriptErr) {
+                        console.warn('Apps Script GET gagal, beralih ke CSV:', scriptErr);
+                    }
+                }
+
+                // 2. Fallback atau mod utama sebelum deploy: Baca terus dari URL CSV Google Sheet
+                if (!loaded) {
+                    const separator = CONFIG.CSV_URL.includes('?') ? '&' : '?';
+                    const csvRes = await fetch(`${CONFIG.CSV_URL}${separator}_t=${Date.now()}`);
+                    if (!csvRes.ok) {
+                        throw new Error(`HTTP ${csvRes.status}: Tidak dapat membaca fail CSV.`);
+                    }
+                    const csvText = await csvRes.text();
+                    const parsedRows = parseCSV(csvText);
+                    state.records = mapCSVRowsToRecords(parsedRows);
+                    updateConnectionUI('csv');
+                }
+
+                applyFiltersAndRender();
+
+                if (showRefreshToast) {
+                    showToast('Data terkini berjaya dimuat semula.', 'info');
+                }
+            } catch (err) {
+                console.error('Ralat memuatkan data:', err);
+                el.stateLoading.classList.add('hidden');
+                el.stateError.classList.remove('hidden');
+                el.errorMessage.textContent = err.message || 'Gagal berhubung dengan pangkalan data Google Sheets.';
+            } finally {
+                el.refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        /**
+         * Muatkan data contoh jika pautan tidak dapat diakses dalam persekitaran luar talian.
+         */
+        function loadDemoData() {
+            state.records = [
+                { rowNumber: 2, name: 'Ahmad Daniel Bin Abdullah', email: 'ahmad.daniel@gmail.com', status: '', updatedAt: '', extra: { Bahagian: 'Pentadbiran' } },
+                { rowNumber: 3, name: 'Nurul Aina Binti Mohd Yusof', email: 'nurul.aina95@yahoo.com', status: 'Disahkan', updatedAt: '22/12/2026 09:15', extra: { Bahagian: 'Kewangan' } },
+                { rowNumber: 4, name: 'Muhammad Hafiz Bin Razak', email: 'hafiz.razak@moe-dl.edu.my', status: '', updatedAt: '', extra: { Bahagian: 'Teknologi Maklumat' } },
+                { rowNumber: 5, name: 'Siti Fatimah Binti Ismail', email: 'sitifatimah.old@gmail.com', status: '', updatedAt: '', extra: { Bahagian: 'Sumber Manusia' } },
+                { rowNumber: 6, name: 'Tan Wei Ming', email: 'weiming.tan@gmail.com', status: 'Dikemaskini & Disahkan', updatedAt: '22/12/2026 10:02', extra: { Bahagian: 'Operasi' } }
+            ];
+            updateConnectionUI('demo');
+            el.stateError.classList.add('hidden');
+            applyFiltersAndRender();
+            showToast('Mod data contoh diaktifkan untuk ujian antaramuka.', 'info');
+        }
+
+        // =====================================================================
+        // TAPISAN, STATISTIK & PAPARAN SENARAI
+        // =====================================================================
+
+        function updateStats() {
+            const total = state.records.length;
+            const verified = state.records.filter(isRecordVerified).length;
+            const pending = total - verified;
+
+            el.statTotal.textContent = total.toLocaleString('ms-MY');
+            el.statVerified.textContent = verified.toLocaleString('ms-MY');
+            el.statPending.textContent = pending.toLocaleString('ms-MY');
+        }
+
+        function applyFiltersAndRender(resetPagination = true) {
+            updateStats();
+
+            if (resetPagination) {
+                state.visibleCount = CONFIG.PAGE_SIZE;
+            }
+
+            const q = state.searchQuery.trim().toLowerCase();
+
+            state.filtered = state.records.filter(record => {
+                // Tapis status
+                const verified = isRecordVerified(record);
+                if (state.filterStatus === 'verified' && !verified) return false;
+                if (state.filterStatus === 'pending' && verified) return false;
+
+                // Tapis carian (nama, emel, atau info tambahan)
+                if (q) {
+                    const extraText = Object.values(record.extra || {}).join(' ').toLowerCase();
+                    const matchName = (record.name || '').toLowerCase().includes(q);
+                    const matchEmail = (record.email || '').toLowerCase().includes(q);
+                    const matchExtra = extraText.includes(q);
+                    return matchName || matchEmail || matchExtra;
+                }
+                return true;
+            });
+
+            renderList();
+        }
+
+        function renderList() {
+            el.stateLoading.classList.add('hidden');
+            el.stateError.classList.add('hidden');
+
+            const totalFiltered = state.filtered.length;
+            el.resultCount.textContent = `Menunjukkan ${Math.min(state.visibleCount, totalFiltered)} daripada ${totalFiltered} rekod`;
+
+            if (totalFiltered === 0) {
+                el.listContainer.classList.add('hidden');
+                el.loadMoreWrapper.classList.add('hidden');
+                el.stateEmpty.classList.remove('hidden');
+                return;
+            }
+
+            el.stateEmpty.classList.add('hidden');
+            el.listContainer.classList.remove('hidden');
+
+            const slice = state.filtered.slice(0, state.visibleCount);
+            const fragment = document.createDocumentFragment();
+
+            slice.forEach(record => {
+                const verified = isRecordVerified(record);
+                const extraValues = Object.values(record.extra || {}).filter(Boolean).slice(0, 2);
+
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'w-full text-left px-4 sm:px-5 py-4 hover:bg-indigo-50/40 active:bg-indigo-50/70 transition-colors flex items-center justify-between gap-3 group focus:outline-none focus:bg-indigo-50/50';
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-10 h-10 rounded-xl ${verified ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-50 text-indigo-700'} font-bold text-xs flex items-center justify-center shrink-0">
+                            ${escapeHtml(getInitials(record.name))}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm sm:text-base font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors truncate">
+                                ${escapeHtml(record.name)}
+                            </p>
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                                ${extraValues.length > 0
+                                    ? `<span class="text-xs text-slate-500 truncate">${escapeHtml(extraValues.join(' • '))}</span>`
+                                    : `<span class="text-xs text-slate-400">Klik untuk semak emel</span>`
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        ${verified
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                    Disahkan
+                               </span>`
+                            : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80">
+                                    Belum Sah
+                               </span>`
+                        }
+                        <svg class="w-4 h-4 text-slate-300 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </div>
+                `;
+
+                item.addEventListener('click', () => openDetailModal(record));
+                fragment.appendChild(item);
+            });
+
+            el.listContainer.innerHTML = '';
+            el.listContainer.appendChild(fragment);
+
+            // Papar butang "Papar Lebih Banyak" jika masih ada baki rekod
+            if (totalFiltered > state.visibleCount) {
+                const remaining = totalFiltered - state.visibleCount;
+                el.btnLoadMore.textContent = `Papar Lagi (${remaining} baki rekod)`;
+                el.loadMoreWrapper.classList.remove('hidden');
+            } else {
+                el.loadMoreWrapper.classList.add('hidden');
+            }
+        }
+
+        // =====================================================================
+        // PENGURUSAN MODAL (DETAIL -> SAHKAN / TUKAR EMEL)
+        // =====================================================================
+
+        function openModal(modalEl) {
+            modalEl.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeModal(modalEl) {
+            if (state.isSubmitting) return;
+            modalEl.classList.add('hidden');
+
+            // Pulihkan scroll jika semua modal ditutup
+            const anyOpen = [el.modalDetail, el.modalConfirm, el.modalEdit].some(
+                m => !m.classList.contains('hidden')
+            );
+            if (!anyOpen) {
+                document.body.classList.remove('overflow-hidden');
+            }
+        }
+
+        /**
+         * Langkah 1: Paparkan detail & emel pengguna yang dipilih.
+         */
+        function openDetailModal(record) {
+            state.selectedRecord = record;
+            const verified = isRecordVerified(record);
+            const hasEmail = Boolean(record.email && record.email.trim());
+
+            el.detailAvatar.textContent = getInitials(record.name);
+            el.detailAvatar.className = `w-12 h-12 rounded-2xl font-bold text-base flex items-center justify-center shrink-0 ${
+                verified ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'
+            }`;
+
+            el.detailName.textContent = record.name;
+
+            if (verified) {
+                el.detailStatusBadge.textContent = record.status || 'Disahkan';
+                el.detailStatusBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-1 bg-emerald-100 text-emerald-800';
+            } else {
+                el.detailStatusBadge.textContent = 'Belum Disahkan';
+                el.detailStatusBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-1 bg-amber-100 text-amber-800';
+            }
+
+            // Papar info tambahan (jika ada dalam Google Sheet)
+            const extraEntries = Object.entries(record.extra || {});
+            if (extraEntries.length > 0) {
+                el.detailExtraWrapper.innerHTML = extraEntries
+                    .map(([k, v]) => `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-xs text-slate-600">
+                            <span class="text-slate-400">${escapeHtml(k)}:</span>
+                            <strong class="font-medium text-slate-700">${escapeHtml(v)}</strong>
+                        </span>
+                    `)
+                    .join('');
+                el.detailExtraWrapper.classList.remove('hidden');
+            } else {
+                el.detailExtraWrapper.classList.add('hidden');
+            }
+
+            // Papar emel
+            if (hasEmail) {
+                el.detailEmail.textContent = record.email;
+                el.detailEmail.className = 'text-base sm:text-lg font-bold text-indigo-700 break-all';
+                el.btnOpenConfirm.disabled = false;
+            } else {
+                el.detailEmail.textContent = 'Tiada emel direkodkan';
+                el.detailEmail.className = 'text-sm font-medium italic text-slate-400';
+                el.btnOpenConfirm.disabled = true;
+            }
+
+            el.detailUpdatedAt.textContent = record.updatedAt ? `Kemaskini: ${record.updatedAt}` : '';
+
+            openModal(el.modalDetail);
+        }
+
+        /**
+         * Langkah 2A: Buka popup pengesahan jika emel betul.
+         */
+        function openConfirmModal() {
+            if (!state.selectedRecord || !state.selectedRecord.email) return;
+            el.confirmNamePreview.textContent = state.selectedRecord.name;
+            el.confirmEmailPreview.textContent = state.selectedRecord.email;
+            openModal(el.modalConfirm);
+        }
+
+        /**
+         * Langkah 2B: Buka popup masukkan emel baru (overwrite).
+         */
+        function openEditModal() {
+            if (!state.selectedRecord) return;
+            el.editNamePreview.textContent = state.selectedRecord.name;
+            el.editOldEmailPreview.textContent = state.selectedRecord.email || 'Tiada emel';
+            el.inputNewEmail.value = '';
+            el.editErrorText.classList.add('hidden');
+            el.inputNewEmail.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200');
+            openModal(el.modalEdit);
+
+            setTimeout(() => el.inputNewEmail.focus(), 120);
+        }
+
+        // =====================================================================
+        // HANTAR KEMASKINI KE GOOGLE APPS SCRIPT
+        // =====================================================================
+
+        function setButtonLoading(button, isLoading) {
+            state.isSubmitting = isLoading;
+            const label = button.querySelector('.btn-label');
+            const spinner = button.querySelector('.btn-spinner');
+
+            button.disabled = isLoading;
+            document.querySelectorAll('.btn-cancel-action').forEach(btn => {
+                btn.disabled = isLoading;
+            });
+
+            if (isLoading) {
+                if (label) label.classList.add('opacity-70');
+                if (spinner) spinner.classList.remove('hidden');
+            } else {
+                if (label) label.classList.remove('opacity-70');
+                if (spinner) spinner.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Hantar payload POST ke Google Apps Script Web App.
+         * Menggunakan Content-Type text/plain supaya tiada isu CORS preflight di GitHub Pages.
+         */
+        async function submitToAppsScript(payload) {
+            // Jika URL Apps Script belum ditampal, jalankan simulasi tempatan untuk pratonton
+            if (!isAppsScriptConfigured()) {
+                await new Promise(resolve => setTimeout(resolve, 650));
+                return {
+                    success: true,
+                    simulated: true,
+                    data: {
+                        email: payload.action === 'update' ? payload.newEmail : payload.email,
+                        status: payload.action === 'update' ? 'Dikemaskini & Disahkan' : 'Disahkan',
+                        updatedAt: getMalaysiaTimestamp()
+                    }
+                };
+            }
+
+            const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                method: 'POST',
+                redirect: 'follow',
+                headers: {
+                    'Content-Type': 'text/plain;charset=utf-8'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`Ralat pelayan (${response.status}). Sila cuba lagi.`);
+            }
+
+            const result = await response.json();
+            if (!result || !result.success) {
+                throw new Error(result?.message || 'Gagal mengemaskini data dalam Google Sheet.');
+            }
+
+            return result;
+        }
+
+        /**
+         * Tindakan 1: Sahkan emel sedia ada.
+         */
+        async function handleConfirmSubmit() {
+            if (!state.selectedRecord || state.isSubmitting) return;
+
+            setButtonLoading(el.btnSubmitConfirm, true);
+
+            try {
+                const payload = {
+                    action: 'confirm',
+                    rowNumber: state.selectedRecord.rowNumber,
+                    name: state.selectedRecord.name,
+                    email: state.selectedRecord.email
+                };
+
+                const res = await submitToAppsScript(payload);
+
+                // Kemaskini state tempatan serta-merta
+                state.selectedRecord.status = res.data?.status || 'Disahkan';
+                state.selectedRecord.updatedAt = res.data?.updatedAt || getMalaysiaTimestamp();
+
+                setButtonLoading(el.btnSubmitConfirm, false);
+                closeModal(el.modalConfirm);
+                closeModal(el.modalDetail);
+                applyFiltersAndRender(false);
+
+                if (res.simulated) {
+                    showToast('Disahkan (Simulasi). Tampal URL Apps Script untuk simpan ke Google Sheet.', 'warning');
+                } else {
+                    showToast(`Terima kasih! Emel ${state.selectedRecord.email} telah disahkan.`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                setButtonLoading(el.btnSubmitConfirm, false);
+                showToast(err.message || 'Ralat semasa mengesahkan emel.', 'error');
+            }
+        }
+
+        /**
+         * Tindakan 2: Gantikan (overwrite) emel sedia ada dengan emel baru.
+         */
+        async function handleEditSubmit(e) {
+            e.preventDefault();
+            if (!state.selectedRecord || state.isSubmitting) return;
+
+            const newEmail = el.inputNewEmail.value.trim();
+
+            // Validasi emel
+            if (!newEmail) {
+                showEditFieldError('Sila masukkan alamat emel baru anda.');
+                return;
+            }
+            if (!isValidEmail(newEmail)) {
+                showEditFieldError('Format emel tidak sah. Contoh: nama@gmail.com');
+                return;
+            }
+
+            el.editErrorText.classList.add('hidden');
+            el.inputNewEmail.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200');
+            setButtonLoading(el.btnSubmitEdit, true);
+
+            try {
+                const payload = {
+                    action: 'update',
+                    rowNumber: state.selectedRecord.rowNumber,
+                    name: state.selectedRecord.name,
+                    oldEmail: state.selectedRecord.email,
+                    newEmail: newEmail
+                };
+
+                const res = await submitToAppsScript(payload);
+
+                // Overwrite data pada state tempatan serta-merta
+                state.selectedRecord.email = res.data?.email || newEmail;
+                state.selectedRecord.status = res.data?.status || 'Dikemaskini & Disahkan';
+                state.selectedRecord.updatedAt = res.data?.updatedAt || getMalaysiaTimestamp();
+
+                setButtonLoading(el.btnSubmitEdit, false);
+                closeModal(el.modalEdit);
+                closeModal(el.modalDetail);
+                applyFiltersAndRender(false);
+
+                if (res.simulated) {
+                    showToast('Emel ditukar (Simulasi). Tampal URL Apps Script untuk overwrite Google Sheet.', 'warning');
+                } else {
+                    showToast(`Berjaya! Emel anda telah dikemaskini kepada ${newEmail}.`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                setButtonLoading(el.btnSubmitEdit, false);
+                showToast(err.message || 'Ralat semasa mengemaskini emel baru.', 'error');
+            }
+        }
+
+        function showEditFieldError(msg) {
+            el.editErrorText.textContent = msg;
+            el.editErrorText.classList.remove('hidden');
+            el.inputNewEmail.classList.add('border-rose-500', 'ring-2', 'ring-rose-200');
+            el.inputNewEmail.focus();
+        }
+
+        // =====================================================================
+        // EVENT LISTENERS
+        // =====================================================================
+
+        function bindEvents() {
+            // Carian masa nyata
+            el.searchInput.addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                el.btnClearSearch.classList.toggle('hidden', state.searchQuery.length === 0);
+                applyFiltersAndRender(true);
+            });
+
+            // Kosongkan carian
+            el.btnClearSearch.addEventListener('click', () => {
+                el.searchInput.value = '';
+                state.searchQuery = '';
+                el.btnClearSearch.classList.add('hidden');
+                el.searchInput.focus();
+                applyFiltersAndRender(true);
+            });
+
+            // Penapis status
+            el.filterButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.filterStatus = btn.dataset.filter;
+                    el.filterButtons.forEach(b => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-700 shadow-sm'
+                            : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                    });
+                    applyFiltersAndRender(true);
+                });
+            });
+
+            // Muat semula & Cuba lagi
+            el.btnRefresh.addEventListener('click', () => loadData(true));
+            el.btnRetry.addEventListener('click', () => loadData(false));
+            el.btnLoadDemo.addEventListener('click', loadDemoData);
+
+            // Papar lagi
+            el.btnLoadMore.addEventListener('click', () => {
+                state.visibleCount += CONFIG.PAGE_SIZE;
+                renderList();
+            });
+
+            // Tindakan dalam modal
+            el.btnOpenConfirm.addEventListener('click', openConfirmModal);
+            el.btnOpenEdit.addEventListener('click', openEditModal);
+            el.btnSubmitConfirm.addEventListener('click', handleConfirmSubmit);
+            el.formEditEmail.addEventListener('submit', handleEditSubmit);
+
+            // Hilangkan mesej ralat bila pengguna mula menaip semula
+            el.inputNewEmail.addEventListener('input', () => {
+                el.editErrorText.classList.add('hidden');
+                el.inputNewEmail.classList.remove('border-rose-500', 'ring-2', 'ring-rose-200');
+            });
+
+            // Butang tutup modal
+            document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-close-modal');
+                    const modal = document.getElementById(targetId);
+                    if (modal) closeModal(modal);
+                });
+            });
+
+            // Klik latar belakang gelap untuk tutup modal
+            [el.modalDetail, el.modalConfirm, el.modalEdit].forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeModal(modal);
+                });
+            });
+
+            // Tekan kekunci Escape untuk tutup modal teratas
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape' || state.isSubmitting) return;
+                if (!el.modalConfirm.classList.contains('hidden')) {
+                    closeModal(el.modalConfirm);
+                } else if (!el.modalEdit.classList.contains('hidden')) {
+                    closeModal(el.modalEdit);
+                } else if (!el.modalDetail.classList.contains('hidden')) {
+                    closeModal(el.modalDetail);
+                }
+            });
+        }
+
+        // =====================================================================
+        // MULA APLIKASI
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            bindEvents();
+            loadData(false);
+        });
+    </script>
+</body>
+</html>
